@@ -1,0 +1,73 @@
+name: Radar de viagens
+
+on:
+  schedule:
+    # 10h, 14h e 17h40 de Brasília (UTC-3). O GitHub pode atrasar alguns minutos.
+    - cron: "0 13 * * *"
+    - cron: "0 17 * * *"
+    - cron: "40 20 * * *"
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: "Só testar (não manda e-mail)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Playwright (conferência na Kayak)
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      # estado e histórico ficam no cache do Actions, fora do repositório (que é público)
+      - name: Recuperar estado
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            estado_rodizio.json
+            historico_enviados.json
+            log.txt
+          key: radar-estado-${{ github.run_id }}
+          restore-keys: radar-estado-
+
+      - name: Configuração (segredo)
+        run: printf '%s' "$CONFIG_JSON" > config.json
+        env:
+          CONFIG_JSON: ${{ secrets.CONFIG_JSON }}
+
+      - name: Buscar
+        run: python buscar_voos.py ${{ inputs.seco && '--seco' || '' }} > /dev/null
+
+      - name: Resumo (sem destinos)
+        if: always()
+        run: tail -n 40 log.txt | grep -oE "^\[[^]]+\] ([0-9]+ consultas, [0-9]+ erros|ERRO [A-Za-z]+|FALHA GERAL|Nenhuma viagem cabe|[0-9]+ cidades .* enviadas por e-mail)" || true
+
+      - name: Guardar estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            estado_rodizio.json
+            historico_enviados.json
+            log.txt
+          key: radar-estado-${{ github.run_id }}
+
+      - name: Apagar configuração
+        if: always()
+        run: rm -f config.json

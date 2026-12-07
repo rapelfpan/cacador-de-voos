@@ -12,3 +12,10 @@ historico_enviados.json
 # Backups
 *.bak*
 __pycache__/
+
+# Tem o token do Apps Script
+apps_script_email.gs
+perfil_navegador/
+perfil_smiles/
+estado_milhas.json
+historico_milhas.json

@@ -1,7 +1,10 @@
 {
   "serpapi_key": "COLE_AQUI_SUA_CHAVE_SERPAPI",
-  "whatsapp_numero": "55DDDNUMERO",
-  "callmebot_key": "COLE_AQUI_SUA_CHAVE_CALLMEBOT",
+  "email": {
+    "smtp_host": "smtp.gmail.com", "smtp_porta": 587,
+    "usuario": "", "senha_app": "", "para": "",
+    "apps_script_url": "", "apps_script_token": "troque-por-um-texto-aleatorio"
+  },
   "origens": "GIG,SDU,GRU,VCP,CGH",
   "regioes": [
     {
