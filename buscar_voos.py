@@ -238,6 +238,11 @@ AEROPORTOS = {"GIG": "Rio de Janeiro (Galeão)", "SDU": "Rio de Janeiro (Santos 
               "GRU": "São Paulo (Guarulhos)", "CGH": "São Paulo (Congonhas)", "VCP": "Campinas (Viracopos)"}
 
 
+# 07/12/2026: ela tem 5 mil pontos Azul Fidelidade (não compram um trecho, mas dão desconto)
+AVISO_AZUL = ("💙 *Voo da Azul: lembre dos seus 5 mil pontos Azul Fidelidade* — "
+              "na compra pelo site/app da Azul, escolha 'Pontos + Dinheiro' para abater do preço")
+
+
 def cidade_saida(aeroporto):
     return "SAO" if aeroporto in ("GRU", "CGH", "VCP") else "RIO"
 
@@ -599,6 +604,7 @@ def main():
             f"{'  ⚠️ SAI DE SÃO PAULO' if cidade_saida(o.get('saida')) == 'SAO' else ''}\n"
             f"📅 {fmt_data(o['ida'])} → {fmt_data(o['volta'])} ({o['dias']} dias)"
             f"{' · ' + o['cia'] if o['cia'] else ''}{' · ' + escalas if escalas else ''}\n"
+            f"{AVISO_AZUL + chr(10) if 'azul' in (o['cia'] or '').lower() else ''}"
             f"{'➕ mais ' + str(o['outras']) + ' opção(ões) de data' + chr(10) if o['outras'] else ''}"
             f"🔗 Google Flights: {o['link']}"
             + (f"\n🔗 Kayak: {o['kayak']['link']}" if o.get("kayak") else "")
@@ -624,7 +630,7 @@ def main():
         log(f"{len(destaque)} cidades ({len(ofertas)} ofertas) enviadas por e-mail.")
     # no GitHub: deixa a lista pro PC conferir na Kayak/Decolar (o workflow criptografa antes de publicar)
     if os.environ.get("GITHUB_ACTIONS"):
-        campos = ("cidade", "pais", "iata", "ida", "volta", "saida", "preco", "total", "orcamento", "dias")
+        campos = ("cidade", "pais", "iata", "ida", "volta", "saida", "preco", "total", "orcamento", "dias", "cia")
         (PASTA / "pendentes_kayak.json").write_text(json.dumps(
             [{k: o.get(k) for k in campos} for o in destaque], ensure_ascii=False), encoding="utf-8")
 

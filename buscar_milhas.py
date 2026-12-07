@@ -18,7 +18,7 @@ CONFIG = PASTA / "config.json"
 ESTADO = PASTA / "estado_milhas.json"
 HIST = PASTA / "historico_milhas.json"
 sys.path.insert(0, str(PASTA))
-from buscar_voos import enviar_email, log, fmt_brl, fmt_data  # noqa: E402
+from buscar_voos import enviar_email, log, fmt_brl, fmt_data, AVISO_AZUL  # noqa: E402
 
 AEROPORTOS_BR = set(json.loads(CONFIG.read_text(encoding="utf-8"))["milhas"]["destinos_brasil"])
 
@@ -206,6 +206,10 @@ def main():
         volta_txt = (f"🛬 Volta {fmt_data(a['volta'])} em dinheiro: *{fmt_brl(k['kayak'])}* na Kayak"
                      f"{' (Decolar ' + fmt_brl(k['decolar']) + ')' if k and k['decolar'] else ''}\n🔗 Volta: {k['link']}"
                      if k else f"🛬 Volta {fmt_data(a['volta'])}: preço em dinheiro não conferido (só as 3 idas mais baratas são conferidas)")
+        if k and k.get("cia"):
+            volta_txt = volta_txt.replace(" na Kayak", f" na Kayak ({k['cia']})", 1)
+        if k and k.get("cia") == "Azul":
+            volta_txt += "\n" + AVISO_AZUL
         blocos.append(
             f"🎯 *Rio → {a['d']}* · ida {fmt_data(a['ida'])} {a['a']['hora']} · {a['a']['cia']} · {a['a']['escalas']} escala(s)\n"
             f"💳 *Ida: {milhas_fmt(a['milhas'])} milhas* + {fmt_brl(a['taxas'])} de taxa · sobra {milhas_fmt(mc['saldo'] - a['milhas'])}\n"

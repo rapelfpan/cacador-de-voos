@@ -42,7 +42,15 @@ def conferir_kayak(origem, iata, ida, volta, pessoas=2, headless=True, espera_ma
             if not m:
                 raise RuntimeError("Kayak sem preço (bloqueio ou página mudou): " + texto[:150].replace("\n", " | "))
             dec = re.search(r"decolar.{0,400}?R\$\s*([\d.]+)", texto, re.I | re.S)
-            return {"kayak": _reais(m.group(1)), "decolar": _reais(dec.group(1)) if dec else None, "link": url}
+            # companhia do 1º resultado (lista ordenada pelo menor preço): o nome fica antes do 1º "/ pessoa"
+            cia = None
+            p1 = texto.find("/ pessoa")
+            if p1 > 0:
+                trecho = texto[max(0, p1 - 600):p1].lower()
+                achadas = [(trecho.rfind(n.lower()), n) for n in ("Azul", "GOL", "LATAM", "TAP", "Copa", "Aerolíneas", "Avianca", "JetSMART", "Sky")]
+                achadas = [a for a in achadas if a[0] >= 0]
+                cia = max(achadas)[1] if achadas else None
+            return {"kayak": _reais(m.group(1)), "decolar": _reais(dec.group(1)) if dec else None, "link": url, "cia": cia}
         finally:
             ctx.close()
 

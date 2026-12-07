@@ -8,7 +8,7 @@ from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
 sys.path.insert(0, str(PASTA))
-from buscar_voos import enviar_email, log, fmt_brl, fmt_data, cidade_saida, AEROPORTOS  # noqa: E402
+from buscar_voos import enviar_email, log, fmt_brl, fmt_data, cidade_saida, AEROPORTOS, AVISO_AZUL  # noqa: E402
 from conferir_precos import conferir_kayak  # noqa: E402
 
 CONFIG = PASTA / "config.json"
@@ -60,6 +60,7 @@ def main():
                 f"{' · Decolar ' + fmt_brl(k['decolar']) if k['decolar'] else ' · Decolar não anunciou'}\n"
                 f"💵 Total p/ {pessoas} com o mais barato: {fmt_brl(total)} "
                 f"({'✅ cabe' if total <= o['orcamento'] else '❌ passou'} no orçamento de {fmt_brl(o['orcamento'])})\n"
+                f"{AVISO_AZUL + chr(10) if 'azul' in (o.get('cia') or '').lower() else ''}"
                 f"🔗 Kayak: {k['link']}")
         if blocos:
             enviar_email(cfg, "🔎 Conferido na Kayak/Decolar: " + ", ".join(o["cidade"] for o in itens), blocos)
