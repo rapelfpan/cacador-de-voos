@@ -20,7 +20,7 @@ HIST = PASTA / "historico_milhas.json"
 sys.path.insert(0, str(PASTA))
 from buscar_voos import enviar_email, log, fmt_brl, fmt_data  # noqa: E402
 
-AEROPORTOS_BR = {"SSA", "REC", "FOR", "MCZ", "NAT", "JPA", "AJU", "BPS", "IOS", "FEN", "SLZ", "BEL", "MAO", "THE", "JDO", "JJD"}
+AEROPORTOS_BR = set(json.loads(CONFIG.read_text(encoding="utf-8"))["milhas"]["destinos_brasil"])
 
 
 def ms(d):
@@ -53,9 +53,9 @@ def montar_fila(mc, hoje):
     """Fim de ano primeiro (até buscar_ate_fim_de_ano); depois 2027 em sábados de 15 em 15 dias."""
     fila = []
     if hoje.isoformat() <= mc["buscar_ate_fim_de_ano"]:
-        for ida, volta in mc["pares_fim_de_ano"]:
-            for d in mc["destinos_fim_de_ano"]:
-                for o in mc["origens"]:
+        for o in mc["origens"]:  # preferência pelo Rio: todo o Rio primeiro, depois SP
+            for ida, volta in mc["pares_fim_de_ano"]:
+                for d in mc["destinos_fim_de_ano"]:
                     fila.append((o, d, ida, volta))
     ini = max(date.fromisoformat(mc["2027_de"]), hoje + timedelta(days=3))
     ini += timedelta(days=(5 - ini.weekday()) % 7)  # sábado
@@ -64,9 +64,9 @@ def montar_fila(mc, hoje):
     while ini <= fim:
         datas.append((ini.isoformat(), (ini + timedelta(days=mc["dias_2027"])).isoformat()))
         ini += timedelta(days=14)
-    for ida, volta in datas:
-        for d in mc["destinos_2027"]:
-            for o in mc["origens"]:
+    for o in mc["origens"]:
+        for ida, volta in datas:
+            for d in mc["destinos_2027"]:
                 fila.append((o, d, ida, volta))
     return fila
 
@@ -140,7 +140,7 @@ def main():
         estado["pos"] = pos + len(lote)
         ESTADO.write_text(json.dumps(estado), encoding="utf-8")
     novos = []
-    for a in sorted(achados, key=lambda a: a["total"]):
+    for a in sorted(achados, key=lambda a: (a["o"] != "RIO", a["total"])):
         chave = f"{a['o']}-{a['d']}|{a['ida']}|{a['volta']}|{a['tipo']}"
         if chave in hist and a["total"] >= hist[chave]:
             continue
