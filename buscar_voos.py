@@ -556,7 +556,7 @@ def main():
             except Exception as e:
                 log(f"ERRO origem {o['cidade']}: {e}")
             # confere em outro site, saindo da mesma cidade (Kayak compara agências; traz a Decolar quando ela anuncia)
-            if cfg.get("decolar", {}).get("ativo"):
+            if cfg.get("decolar", {}).get("ativo") and not os.environ.get("GITHUB_ACTIONS"):  # Kayak bloqueia o GitHub; lá o PC confere depois
                 try:
                     from conferir_precos import conferir_kayak
                     k = conferir_kayak(cidade_saida(o["saida"]), o["iata"], o["ida"], o["volta"], pessoas)
@@ -622,6 +622,11 @@ def main():
             historico[o["chave"]] = o["preco"]
         HISTORICO.write_text(json.dumps(historico, ensure_ascii=False, indent=1), encoding="utf-8")
         log(f"{len(destaque)} cidades ({len(ofertas)} ofertas) enviadas por e-mail.")
+    # no GitHub: deixa a lista pro PC conferir na Kayak/Decolar (o workflow criptografa antes de publicar)
+    if os.environ.get("GITHUB_ACTIONS"):
+        campos = ("cidade", "pais", "iata", "ida", "volta", "saida", "preco", "total", "orcamento", "dias")
+        (PASTA / "pendentes_kayak.json").write_text(json.dumps(
+            [{k: o.get(k) for k in campos} for o in destaque], ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

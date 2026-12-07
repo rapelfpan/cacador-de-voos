@@ -30,11 +30,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Instalar Playwright (conferência na Kayak)
-        run: |
-          pip install playwright==1.49.1
-          python -m playwright install --with-deps chromium
-
       # estado e histórico ficam no cache do Actions, fora do repositório (que é público)
       - name: Recuperar estado
         uses: actions/cache/restore@v4
@@ -53,6 +48,26 @@ jobs:
 
       - name: Buscar
         run: python buscar_voos.py ${{ inputs.seco && '--seco' || '' }} > /dev/null
+
+      # Kayak bloqueia o GitHub: a lista das viagens aprovadas vai criptografada pro PC conferir
+      - name: Criptografar pendentes
+        id: pend
+        if: ${{ !inputs.seco }}
+        run: |
+          if [ -s pendentes_kayak.json ]; then
+            CHAVE=$(python -c "import json;print(json.load(open('config.json'))['chave_pendentes'])")
+            CHAVE="$CHAVE" openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:CHAVE -in pendentes_kayak.json -out pendentes.enc
+            rm pendentes_kayak.json
+            echo "tem=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar pendentes
+        if: steps.pend.outputs.tem == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pendentes
+          path: pendentes.enc
+          retention-days: 3
 
       - name: Resumo (sem destinos)
         if: always()
