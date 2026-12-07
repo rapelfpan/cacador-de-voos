@@ -18,9 +18,11 @@ def _reais(txt):
 
 
 def conferir_kayak(origem, iata, ida, volta, pessoas=2, headless=True, espera_max=60):
-    """Devolve {'kayak': preço/pessoa, 'decolar': preço/pessoa ou None, 'link': url} ou levanta erro."""
+    """Devolve {'kayak': preço/pessoa, 'decolar': preço/pessoa ou None, 'link': url} ou levanta erro.
+    Com volta=None, busca só ida (usado na volta paga em dinheiro das viagens com milhas)."""
     from playwright.sync_api import sync_playwright
-    url = (f"https://www.kayak.com.br/flights/{origem}-{iata}/{ida}/{volta}/{pessoas}adults"
+    datas = f"{ida}/{volta}" if volta else ida
+    url = (f"https://www.kayak.com.br/flights/{origem}-{iata}/{datas}/{pessoas}adults"
            f"?sort=price_a")
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
